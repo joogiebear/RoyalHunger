@@ -31,7 +31,9 @@ full-saturation: true
 allow-eating: true
 
 # World names, one per line (case-insensitive). Empty list + blacklist = hunger off everywhere.
+# * matches any run of characters, e.g. garden_* covers garden_1, garden_spawn, ...
 worlds: []
 #  - world_hardcore
 #  - some_other_world
+#  - garden_*
 

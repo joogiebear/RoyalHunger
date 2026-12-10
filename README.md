@@ -79,10 +79,11 @@ full-saturation: true
 allow-eating: true
 
 # World names, case-insensitive. Empty list + blacklist = hunger off everywhere.
+# * is a wildcard: garden_* matches garden_1, garden_spawn, ...
 worlds: []
 ```
 
-World names are matched case-insensitively, and the list is re-read by `/royalhunger reload` without a
+World names are matched case-insensitively, `*` matches any run of characters, and the list is re-read by `/royalhunger reload` without a
 restart.
 
 The command output is in `messages.yml`. A line missing from your copy uses the plugin's built-in default.

@@ -102,4 +102,39 @@ class HungerSettingsTest {
         assertTrue(HungerSettings.EDIBLE_FOOD >= 18);
         assertTrue(HungerSettings.EDIBLE_FOOD < HungerSettings.FULL_FOOD);
     }
+
+    @Test
+    void wildcardEntriesMatchWorldNames() {
+        HungerSettings s = HungerSettings.of("whitelist", true, List.of("Garden_*", "*_nether", "a*b*c"));
+        assertTrue(s.hungerDisabledIn("garden_1"));
+        assertTrue(s.hungerDisabledIn("GARDEN_spawn"));
+        assertTrue(s.hungerDisabledIn("garden_"));
+        assertTrue(s.hungerDisabledIn("world_nether"));
+        assertTrue(s.hungerDisabledIn("axxbyyc"));
+        assertFalse(s.hungerDisabledIn("my_garden_1"));
+        assertFalse(s.hungerDisabledIn("world_nether_old"));
+        assertFalse(s.hungerDisabledIn("abd"));
+        assertEquals(3, s.listedCount());
+    }
+
+    @Test
+    void wildcardTreatsOtherCharactersLiterally() {
+        HungerSettings s = HungerSettings.of("whitelist", true, List.of("w.rld*", "(x)?*"));
+        assertTrue(s.hungerDisabledIn("w.rld_1"));
+        assertFalse(s.hungerDisabledIn("world_1"));
+        assertTrue(s.hungerDisabledIn("(x)?"));
+        assertFalse(s.hungerDisabledIn("x"));
+    }
+
+    @Test
+    void loneStarMatchesEveryWorld() {
+        HungerSettings s = HungerSettings.of("blacklist", true, List.of("*"));
+        assertFalse(s.hungerDisabledIn("world"));
+        assertFalse(s.hungerDisabledIn("anything"));
+    }
+
+    @Test
+    void duplicateWildcardsAreCountedOnce() {
+        assertEquals(1, HungerSettings.of("blacklist", true, List.of("garden_*", "GARDEN_*")).listedCount());
+    }
 }
