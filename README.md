@@ -33,14 +33,15 @@ slower rate. That is the better choice for a world with combat.
 
 The client won't start eating most foods on a full bar, which would block buff foods (EcoItems custom
 foods, suspicious stew, pufferfish and anything else whose effects trigger on eating). With
-`allow-eating: true` (the default), a player holding such a food in either hand is held at 19 instead of
-20, so it can be eaten as normal; the bar returns to 20 as soon as the food leaves their hands.
-Always-edible foods (golden apples, chorus fruit, honey, milk) work either way.
+`allow-eating: true` (the default), the bar stays at 20 until a player right-clicks with such a food.
+The client refuses that first click but still reports it, so the bar drops to 19; with right-click held,
+the client retries a few ticks later and eating starts (a delay of about a fifth of a second). The bar
+returns to 20 about half a second after the last bite or try. Always-edible foods (golden apples, chorus
+fruit, honey, milk) work either way.
 
-The only side effect: at 19, fast saturated regeneration (which needs a full bar) pauses and health
-regenerates at vanilla's slow rate until the food is put away. Players who keep a food in their off-hand
-therefore get slow regen while they do. Set `allow-eating: false` to keep the bar pinned at 20 at all
-times.
+A food that is only carried, in the main hand or the off-hand, leaves the bar at 20, so fast saturated
+regeneration is kept. It pauses (health regenerates at vanilla's slow rate) only during the moments a
+player is actually eating. Set `allow-eating: false` to keep the bar pinned at 20 at all times.
 
 Players are topped off when they join, respawn, change world, and when the config is reloaded.
 
@@ -74,7 +75,7 @@ mode: blacklist
 # false - keep only the food bar full (vanilla-speed regeneration)
 full-saturation: true
 
-# true  - hold the bar at 19 while a food is in hand, so buff foods can be eaten
+# true  - drop the bar to 19 while a player eats, so buff foods can be eaten
 # false - always pin at 20 (only always-edible foods can be eaten)
 allow-eating: true
 

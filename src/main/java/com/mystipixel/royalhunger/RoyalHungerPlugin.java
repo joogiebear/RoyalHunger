@@ -42,6 +42,13 @@ public final class RoyalHungerPlugin extends JavaPlugin {
         getLogger().info("RoyalHunger enabled: hunger disabled in " + settings.describeScope() + ".");
     }
 
+    @Override
+    public void onDisable() {
+        if (listener != null) {
+            listener.restoreFullBars();
+        }
+    }
+
     public void reloadSettings() {
         reloadConfig();
         String mode = getConfig().getString("mode", "blacklist");

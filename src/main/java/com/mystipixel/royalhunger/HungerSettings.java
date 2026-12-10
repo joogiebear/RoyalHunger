@@ -17,7 +17,7 @@ final class HungerSettings {
 
     private final boolean whitelist;
     private final boolean fullSaturation;   // also pin saturation (fast regen)
-    private final boolean allowEating;      // drop to 19 while a food is held so it can be eaten
+    private final boolean allowEating;      // drop to 19 while a player tries to eat, so the food can be eaten
     private final Set<String> worlds;       // lower-cased world names
     private final List<Pattern> patterns;   // entries containing *, as patterns
 
@@ -94,8 +94,8 @@ final class HungerSettings {
     }
 
     /** The food level to hold a player at where hunger is disabled. */
-    int pinnedFoodLevel(boolean holdingFood) {
-        return allowEating && holdingFood ? EDIBLE_FOOD : FULL_FOOD;
+    int pinnedFoodLevel(boolean tryingToEat) {
+        return allowEating && tryingToEat ? EDIBLE_FOOD : FULL_FOOD;
     }
 
     int listedCount() {

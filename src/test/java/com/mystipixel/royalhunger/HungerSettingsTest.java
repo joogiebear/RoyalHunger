@@ -77,7 +77,7 @@ class HungerSettingsTest {
     }
 
     @Test
-    void allowEatingHoldsTheBarAt19OnlyWhileAFoodIsHeld() {
+    void allowEatingHoldsTheBarAt19OnlyWhileTryingToEat() {
         HungerSettings s = HungerSettings.of("blacklist", true, true, List.of());
         assertTrue(s.allowEating());
         assertEquals(19, s.pinnedFoodLevel(true));
