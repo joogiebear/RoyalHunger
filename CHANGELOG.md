@@ -1,3 +1,8 @@
+## 2026.50.0 - 2026-12-10
+
+### Other
+- Let players eat buff foods (#10) (`f58c174`)
+
 ## 2026.41.0 - 2026-10-10
 
 ### Refactors
