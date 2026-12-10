@@ -19,6 +19,17 @@ mode: blacklist
 #           food-level rate - the combat-balance middle ground.
 full-saturation: true
 
+# Whether players can still eat where hunger is disabled.
+# The client refuses to start eating most foods on a full bar (20), which blocks
+# buff foods: EcoItems custom foods, suspicious stew, pufferfish and the like.
+# Golden apples, chorus fruit, honey and milk are always edible and unaffected.
+#   true  - while a player holds such a food in either hand, the bar is held at 19
+#           (9.5 drumsticks) so it can be eaten; it goes back to 20 when the food
+#           leaves their hands. While at 19, health regenerates at vanilla's slow
+#           rate instead of the fast saturated rate, even with full-saturation.
+#   false - the bar is always pinned at 20; only always-edible foods can be eaten.
+allow-eating: true
+
 # World names, one per line (case-insensitive). Empty list + blacklist = hunger off everywhere.
 worlds: []
 #  - world_hardcore

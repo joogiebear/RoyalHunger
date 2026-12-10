@@ -107,6 +107,8 @@ class MessageDefaultsTest {
                 render(shipped, "status.settings", "mode", "blacklist", "count", "1",
                         "saturation", render(shipped, "status.saturation-pinned")));
         assertEquals("§fnot pinned §7(vanilla regen)", render(shipped, "status.saturation-vanilla"));
+        assertEquals("§7Eating where hunger is off: §aallowed §7(bar held at 19 while a food is in hand)§7.",
+                render(shipped, "status.eating", "eating", render(shipped, "status.eating-allowed")));
         assertEquals("§7This world (§f" + "world" + "§7): hunger is " + "§cactive" + "§7, " + "listed" + " in the "
                         + "blacklist" + ".",
                 render(shipped, "status.world", "world", "world", "state", render(shipped, "status.active"),
