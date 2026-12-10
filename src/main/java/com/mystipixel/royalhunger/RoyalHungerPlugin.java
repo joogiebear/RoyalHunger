@@ -36,8 +36,17 @@ public final class RoyalHungerPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(listener, this);
         // Covers players already online when the plugin is enabled after startup (e.g. by a plugin manager).
         topOffOnlinePlayers();
+        getServer().getScheduler().runTaskTimer(this, listener::refreshOnlinePlayers,
+                HungerListener.REFRESH_TICKS, HungerListener.REFRESH_TICKS);
         setupMetrics();
         getLogger().info("RoyalHunger enabled: hunger disabled in " + settings.describeScope() + ".");
+    }
+
+    @Override
+    public void onDisable() {
+        if (listener != null) {
+            listener.restoreFullBars();
+        }
     }
 
     public void reloadSettings() {
@@ -48,12 +57,17 @@ public final class RoyalHungerPlugin extends JavaPlugin {
         }
         this.settings = HungerSettings.of(mode,
                 getConfig().getBoolean("full-saturation", true),
+                getConfig().getBoolean("allow-eating", true),
                 getConfig().getStringList("worlds"));
     }
 
     /** Full saturation also grants fast saturated regen permanently, so it is a combat-balance choice. */
     public boolean fullSaturation() {
         return settings.fullSaturation();
+    }
+
+    HungerSettings settings() {
+        return settings;
     }
 
     public boolean hungerDisabledIn(World world) {
@@ -103,6 +117,8 @@ public final class RoyalHungerPlugin extends JavaPlugin {
         messages.send(sender, "status.settings", "mode", s.modeName(), "count", String.valueOf(s.listedCount()),
                 "saturation", s.fullSaturation() ? messages.get("status.saturation-pinned")
                         : messages.get("status.saturation-vanilla"));
+        messages.send(sender, "status.eating", "eating", s.allowEating() ? messages.get("status.eating-allowed")
+                : messages.get("status.eating-blocked"));
         if (!(sender instanceof Player player)) {
             return;
         }

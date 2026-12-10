@@ -1,24 +1,42 @@
 package com.mystipixel.royalhunger;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.FoodProperties;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.ItemStack;
 
 /**
  * Pins the food level on {@link FoodLevelChangeEvent}. The join, respawn and world-change top-offs
  * cover a player who arrives low, since a still player fires no food event.
+ *
+ * <p>With allow-eating on, the bar stays at 20 until a player right-clicks with a food the client
+ * won't eat at a full bar (no can_always_eat). The client refuses that click locally but still sends
+ * the use packet, and repeats it every 4 ticks while right-click is held, so the first refused click
+ * drops the bar to 19 and the next repeat starts eating. The bar goes back to 20 about
+ * {@link EatingWindow#OPEN_TICKS} ticks after the last such click or bite. A food that is only
+ * carried, in either hand, never leaves the bar at 19, so fast saturated regen is kept.
  */
 public final class HungerListener implements Listener {
 
-    private static final int FULL_FOOD = 20;
     private static final float FULL_SATURATION = 20f;
+    // how often a closed eating window is noticed, so the bar is back at 20 within a few ticks of it
+    static final long REFRESH_TICKS = 4L;
 
     private final RoyalHungerPlugin plugin;
+    private final EatingWindow eating = new EatingWindow();
 
     public HungerListener(RoyalHungerPlugin plugin) {
         this.plugin = plugin;
@@ -33,10 +51,45 @@ public final class HungerListener implements Listener {
         if (!plugin.hungerDisabledIn(player.getWorld())) {
             return;
         }
-        event.setFoodLevel(FULL_FOOD);
+        event.setFoodLevel(targetFood(player));
         if (plugin.fullSaturation()) {
             player.setSaturation(FULL_SATURATION);
         }
+    }
+
+    // Not ignoreCancelled: a right-click in the air is created cancelled (no block to use), so check
+    // only whether the item use itself was denied. The drop waits a tick so this click, which the
+    // client already refused, also fails on the server instead of eating with no client animation.
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInteract(PlayerInteractEvent event) {
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (event.useItemInHand() == Event.Result.DENY || !plugin.settings().allowEating()) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (!plugin.hungerDisabledIn(player.getWorld()) || !blocksEating(event.getItem())) {
+            return;
+        }
+        eating.open(player.getUniqueId(), Bukkit.getCurrentTick());
+        if (player.getFoodLevel() != HungerSettings.EDIBLE_FOOD) {
+            refreshNextTick(player);
+        }
+    }
+
+    // keeps the bar at 19 between bites while right-click stays held; the bite's food event follows
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onConsume(PlayerItemConsumeEvent event) {
+        if (plugin.settings().allowEating() && blocksEating(event.getItem())) {
+            eating.open(event.getPlayer().getUniqueId(), Bukkit.getCurrentTick());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        eating.close(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
@@ -65,10 +118,73 @@ public final class HungerListener implements Listener {
         if (!plugin.hungerDisabledIn(player.getWorld())) {
             return;
         }
-        player.setFoodLevel(FULL_FOOD);
+        player.setFoodLevel(targetFood(player));
         if (plugin.fullSaturation()) {
             player.setSaturation(FULL_SATURATION);
         }
         player.setExhaustion(0f);
+    }
+
+    // Returns the bar to 20 once a player's eating window has closed; no event marks that moment.
+    void refreshOnlinePlayers() {
+        if (!plugin.settings().allowEating()) {
+            eating.clear();
+            return;
+        }
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            if (plugin.hungerDisabledIn(player.getWorld())) {
+                refresh(player, targetFood(player));
+            }
+        }
+        eating.prune(Bukkit.getCurrentTick());
+    }
+
+    // On disable nothing would bring a player at 19 back up, so leave every managed bar full.
+    void restoreFullBars() {
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            refresh(player, HungerSettings.FULL_FOOD);
+        }
+        eating.clear();
+    }
+
+    private void refreshNextTick(Player player) {
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) {
+                refresh(player, targetFood(player));
+            }
+        });
+    }
+
+    // Only moves between 19 and 20, so a level another plugin set on purpose is left to the food event.
+    private void refresh(Player player, int target) {
+        if (!plugin.hungerDisabledIn(player.getWorld())) {
+            return;
+        }
+        int level = player.getFoodLevel();
+        if (level == target || (level != HungerSettings.FULL_FOOD && level != HungerSettings.EDIBLE_FOOD)) {
+            return;
+        }
+        player.setFoodLevel(target);
+        if (target == HungerSettings.FULL_FOOD && plugin.fullSaturation()) {
+            player.setSaturation(FULL_SATURATION);
+        }
+    }
+
+    private int targetFood(Player player) {
+        if (!plugin.settings().allowEating()) {
+            return HungerSettings.FULL_FOOD;
+        }
+        boolean tryingToEat = eating.isOpen(player.getUniqueId(), Bukkit.getCurrentTick())
+                || (player.hasActiveItem() && blocksEating(player.getActiveItem()));
+        return plugin.settings().pinnedFoodLevel(tryingToEat);
+    }
+
+    // Vanilla gates only items with both a consumable and a food component on the hunger bar.
+    static boolean blocksEating(ItemStack item) {
+        if (item == null || item.isEmpty() || !item.hasData(DataComponentTypes.CONSUMABLE)) {
+            return false;
+        }
+        FoodProperties food = item.getData(DataComponentTypes.FOOD);
+        return food != null && !food.canAlwaysEat();
     }
 }

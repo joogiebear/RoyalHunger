@@ -20,6 +20,10 @@ status:
   settings: "&eRoyalHunger&7, mode: &f%mode%&7, %count% world(s) listed, saturation %saturation%."
   saturation-pinned: "&fpinned &7(fast regen)"
   saturation-vanilla: "&fnot pinned &7(vanilla regen)"
+  # %eating% is eating-allowed or eating-blocked
+  eating: "&7Eating where hunger is off: %eating%&7."
+  eating-allowed: "&aallowed &7(bar drops to 19 while a food is being eaten)"
+  eating-blocked: "&conly always-edible foods &7(bar pinned at 20)"
   # Shown to players only. %state% is disabled or active, %listed% is listed or not-listed.
   world: "&7This world (&f%world%&7): hunger is %state%&7, %listed% in the %mode%."
   disabled: "&adisabled"
